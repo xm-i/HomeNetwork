@@ -18,6 +18,7 @@
 | `pinpon` | `pinpon-server.internal` | `10.0.3.6` | `pinpon` (Ansible: `root`) | `pinpon` (:5000, .NET 10), `prometheus-node-exporter` (:9100) | `/opt/pinpon/`, `journalctl -u pinpon` |
 | `jenkins` | `jenkins.internal` | `10.0.3.7` | `root` | systemd: `jenkins` (:8080/:50000), `tailscale-funnel`, `prometheus-node-exporter` (:9100) | `/opt/jenkins/home`, `/opt/tailscale/configure-funnel.sh` |
 | `sonarqube` | `sonarqube.internal` | `10.0.3.12` | `sonar` (Ansible: `root`) | systemd: `sonarqube` (:9000), `prometheus-node-exporter` (:9100) | `/opt/sonarqube/logs`, `/opt/sonarqube/env_file` |
+| `pbs` | `pbs.internal` | `10.0.3.13` | `root` | Proxmox Backup Server (VM 180, `:8007`) | `proxmox-backup-proxy`, `proxmox-backup`, Web UI (`https://pbs.home.internal/` / `:8007`) |
 | `recorder` | `recorder.internal` | `10.0.0.8` | `recorder` | EPGStation (:8888), Mirakurun (:40772) | `watch` 上の `recorder-exporter` 経由でも状態確認可 |
 | `proxmox`（旧 `kvm`） | `proxmox.internal`（旧 `kvm-host.internal`） | `10.0.0.7` | `root` | Proxmox VE 9.2 ハイパーバイザ, `prometheus-node-exporter` (:9100) | `qm list`, `pct list`, `vmbr0`, Web UI (`https://pve.home.internal/` / `:8006`) |
 | `aquarium` | `aqua-raspi.internal` | `10.0.0.11` | `pi` | `aqua_state_reporter`, `prometheus-node-exporter`（※現在監視アラート対象外） | `/home/pi/services/aqua_state_reporter/` |
@@ -47,6 +48,7 @@
 | `https://pinpon.home.internal/` | `http://pinpon-server.internal:5000` (`pinpon.service`) |
 | `https://dnsfilter.home.internal/` | `http://dnsfilter.internal:3000` (`dnsfilter.service`) |
 | `https://pve.home.internal/` | `https://proxmox.internal:8006` (Proxmox VE Web UI) |
+| `https://pbs.home.internal/` | `https://pbs.internal:8007` (Proxmox Backup Server Web UI) |
 
 ※ 旧ドメイン `*.home-server.internal` は `https://<subdomain>.home.internal` へ `307` リダイレクトされます。
 
