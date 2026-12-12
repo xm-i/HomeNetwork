@@ -18,6 +18,7 @@
           - sshpass
           - rsync
           - ca-certificates
+          - ca-certificates-java
           - curl
           - gnupg
           - libicu-dev
@@ -32,6 +33,22 @@
         name: prometheus-node-exporter
         enabled: yes
         state: started
+
+    # 自前PKI (mkcert) のルートCAをOSの信頼ストアに登録する。
+    # .NET (dotnet-sonarscanner begin 等) は OpenSSL 経由で OS ストアを参照し、
+    # ca-certificates-java により /etc/ssl/certs/java/cacerts (システムJRE) にも反映される。
+    - name: Copy internal root CA certificate to OS trust store
+      copy:
+        src: ./common/certs/mkcert-pki.rootCA.crt
+        dest: /usr/local/share/ca-certificates/mkcert-pki.rootCA.crt
+        owner: root
+        group: root
+        mode: "0644"
+      register: internal_root_ca_copy
+
+    - name: Update OS CA certificates if internal root CA changed
+      command: update-ca-certificates
+      when: internal_root_ca_copy.changed
 
     - name: Check if required Ansible collections are installed
       shell: |
@@ -111,6 +128,42 @@
           Host *.internal 10.0.*
               StrictHostKeyChecking no
               UserKnownHostsFile /dev/null
+
+    # SonarScanner for .NET 10+ / SonarScanner CLI 6+ は $SONAR_USER_HOME/ssl/truststore.p12
+    # (既定パスワード changeit) を参照する。自動プロビジョニングされた JRE は OS の cacerts を
+    # 使わないため、end ステップ (Java) 用に内部ルートCAを含むトラストストアを配置する。
+    - name: Ensure SonarScanner ssl directory exists for jenkins user
+      file:
+        path: "{{ item }}"
+        state: directory
+        owner: jenkins
+        group: jenkins
+        mode: "0755"
+      loop:
+        - /opt/jenkins/home/.sonar
+        - /opt/jenkins/home/.sonar/ssl
+
+    - name: Check SonarScanner truststore
+      stat:
+        path: /opt/jenkins/home/.sonar/ssl/truststore.p12
+      register: sonar_truststore_stat
+
+    - name: Build SonarScanner truststore with internal root CA
+      shell: |
+        rm -f /opt/jenkins/home/.sonar/ssl/truststore.p12 && \
+        keytool -importcert -noprompt -storetype PKCS12 \
+          -keystore /opt/jenkins/home/.sonar/ssl/truststore.p12 \
+          -storepass changeit \
+          -alias mkcert-pki-root-ca \
+          -file /usr/local/share/ca-certificates/mkcert-pki.rootCA.crt
+      when: internal_root_ca_copy.changed or not sonar_truststore_stat.stat.exists
+
+    - name: Ensure SonarScanner truststore is owned by jenkins user
+      file:
+        path: /opt/jenkins/home/.sonar/ssl/truststore.p12
+        owner: jenkins
+        group: jenkins
+        mode: "0644"
 
     - name: Link /var/jenkins_home to /opt/jenkins/home
       file:
