@@ -4,7 +4,7 @@
   gather_facts: no
 
   vars:
-    sonarqube_version: "26.11.0.134175"
+    sonarqube_version: "26.12.0.136340"
 
   tasks:
     - name: Load SonarQube credentials from group_vars/jenkins.yaml if not defined in group_vars/sonarqube.yaml
