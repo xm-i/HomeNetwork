@@ -51,7 +51,7 @@ HomeNetwork 環境で障害・アラート・エラー・疎通不良などの�
 
 ## 2. SSH 接続ルール（Windows / PowerShell）
 
-- **接続先指定**: 原則として `~/.ssh/config` のホストエイリアスを使用する（例: `home`, `db`, `watch`, `batch`, `pinpon`, `jenkins`, `sonarqube`, `dns`, `dnsfilter`, `aquarium`, `proxmox`, `recorder`）。
+- **接続先指定**: 原則として `~/.ssh/config` のホストエイリアスを使用する（例: `home`, `db`, `watch`, `batch`, `pinpon`, `jenkins`, `sonarqube`, `dns`, `dnsfilter`, `aquarium`, `proxmox`）。
 - **フォールバック**: DNS 障害などで名前解決できない場合やエイリアスが使えない場合は、`inventory` または [infrastructure-map.md](./references/infrastructure-map.md) の IP アドレスと `./ssh_keys/id_ed25519` を指定する。
   - 例: `ssh -i ./ssh_keys/id_ed25519 -o BatchMode=yes -o ConnectTimeout=5 dns@10.0.0.2 'systemctl status dnsmasq --no-pager'`
 - **安全な実行オプション**:
@@ -75,7 +75,7 @@ HomeNetwork 環境で障害・アラート・エラー・疎通不良などの�
 
 - **WatchServer (`watch`) 経由でのアラート・ターゲット確認**:
   ```powershell
-  ssh -o BatchMode=yes -o ConnectTimeout=5 watch 'systemctl status prometheus prometheus-alertmanager grafana-server prometheus-blackbox-exporter prometheus-snmp-exporter snmptrapd recorder-exporter --no-pager'
+  ssh -o BatchMode=yes -o ConnectTimeout=5 watch 'systemctl status prometheus prometheus-alertmanager grafana-server prometheus-blackbox-exporter prometheus-snmp-exporter snmptrapd --no-pager'
   ssh -o BatchMode=yes -o ConnectTimeout=5 watch 'curl -sS --max-time 5 http://localhost:9093/api/v2/alerts'
   ssh -o BatchMode=yes -o ConnectTimeout=5 watch 'curl -sS --max-time 5 http://localhost:9090/api/v1/alerts'
   ```

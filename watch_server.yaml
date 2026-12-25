@@ -118,7 +118,6 @@
       loop:
         - { path: /etc/watch_server, owner: root, group: root, mode: "0750" }
         - { path: /opt/watch_server, owner: root, group: root, mode: "0755" }
-        - { path: /opt/watch_server/recorder_exporter, owner: watch, group: watch, mode: "0755" }
         - { path: /opt/watch_server/snmptrapd, owner: root, group: root, mode: "0755" }
         - { path: /etc/snmp/mibs, owner: root, group: root, mode: "0755" }
         - { path: /etc/systemd/system/prometheus-alertmanager.service.d, owner: root, group: root, mode: "0755" }
@@ -153,7 +152,6 @@
         - restart alertmanager
         - restart grafana-server
         - restart snmptrapd
-        - restart recorder-exporter
 
     - name: Check if Alertmanager webhook URL is configured
       command: grep -Eq "^(ALERT_WEBHOOK_URL|SNMP_TRAP_WEBHOOK_URL)=.+" /etc/watch_server/env_file
@@ -318,26 +316,24 @@
         - reload systemd
         - restart snmptrapd
 
-    - name: Copy recorder-exporter script
-      copy:
-        src: ./watch_server/recorder_exporter/exporter.py
-        dest: /opt/watch_server/recorder_exporter/exporter.py
-        owner: watch
-        group: watch
-        mode: "0755"
-      notify:
-        - restart recorder-exporter
+    - name: Stop and disable retired recorder-exporter service
+      service:
+        name: recorder-exporter
+        enabled: no
+        state: stopped
+      failed_when: false
 
-    - name: Copy recorder-exporter systemd service file
-      copy:
-        src: ./watch_server/services/servicefiles/recorder-exporter.service
-        dest: /etc/systemd/system/recorder-exporter.service
-        owner: root
-        group: root
-        mode: "0644"
+    - name: Remove retired recorder-exporter systemd service file
+      file:
+        path: /etc/systemd/system/recorder-exporter.service
+        state: absent
       notify:
         - reload systemd
-        - restart recorder-exporter
+
+    - name: Remove retired recorder-exporter directory
+      file:
+        path: /opt/watch_server/recorder_exporter
+        state: absent
 
     - name: Copy Grafana provisioning files
       copy:
@@ -345,6 +341,13 @@
         dest: /etc/grafana/provisioning/
         owner: root
         group: grafana
+      notify:
+        - restart grafana-server
+
+    - name: Remove retired recorder Grafana dashboard
+      file:
+        path: /etc/grafana/provisioning/dashboards/definitions/recorder.json
+        state: absent
       notify:
         - restart grafana-server
 
@@ -378,7 +381,6 @@
         - prometheus-blackbox-exporter
         - prometheus-snmp-exporter
         - snmptrapd
-        - recorder-exporter
         - prometheus
         - grafana-server
 
@@ -428,12 +430,6 @@
     - name: restart snmptrapd
       systemd:
         name: snmptrapd
-        state: restarted
-        daemon_reload: yes
-
-    - name: restart recorder-exporter
-      systemd:
-        name: recorder-exporter
         state: restarted
         daemon_reload: yes
 

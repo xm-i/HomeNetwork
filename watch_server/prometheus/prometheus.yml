@@ -33,7 +33,6 @@ scrape_configs:
           - 'home-automation.internal:9100'
           - 'aqua-raspi.internal:9100'
           - 'proxmox.internal:9100'
-          # - 'recorder.internal:9100'
         labels:
           environment: 'production'
 
@@ -105,18 +104,6 @@ scrape_configs:
       - target_label: __address__
         replacement: 127.0.0.1:9116
 
-  # Recorder: EPGStation & Mirakurun
-  - job_name: 'recorder'
-    scrape_interval: 15s
-    scrape_timeout: 10s
-    static_configs:
-      - targets:
-          - '127.0.0.1:9876'
-        labels:
-          device: 'recorder'
-          role: 'recorder'
-          environment: 'production'
-
   # Blackbox Exporter 自身の死活監視
   - job_name: 'blackbox_exporter'
     scrape_interval: 15s
@@ -138,7 +125,6 @@ scrape_configs:
           - 'https://jenkins.home.internal/login'
           - 'https://monitor.home.internal/api/health'
           - 'https://grafana.home.internal/api/health'
-          - 'https://recorder.home.internal/'
           - 'https://rundeck.home.internal/user/login'
           - 'https://pinpon.home.internal/'
           - 'https://sonarqube.home.internal/'
